@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tạo key WSP"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07131f"><meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<title>Tạo key WinStudioPro</title>
+<!--
+  WinStudioPro — TRANG TẠO KEY TRÊN ĐIỆN THOẠI (iPhone / Android). Trang này KHÔNG chứa khoá: khoá điện thoại được nạp 1 lần
+  bằng "mã nạp khoá" (công cụ tạo key trên máy tính → 📱 Điện thoại), mã này đã mã hoá bằng mật khẩu của admin
+  (PBKDF2-SHA256 310 000 vòng + AES-256-GCM). Trang chỉ lưu mã đã mã hoá trong máy; mỗi lần mở phải nhập mật khẩu.
+  Không gửi gì ra mạng (connect-src 'none'). Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px -apple-system,"Segoe UI",system-ui,sans-serif;color:#e8f1f6;background:#07131f;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px)}
+h1{margin:0 0 12px;font-size:19px;display:flex;align-items:center;gap:10px}h1 img{width:30px;height:30px;border-radius:7px}
+h1 .sp{flex:1}
+.card{background:#0d1f30;border:1px solid #1f3a52;border-radius:14px;padding:14px;margin-bottom:12px}
+.lb{display:block;color:#8aa1b4;font-size:13px;margin:12px 0 6px}.lb:first-child{margin-top:0}
+.row{display:flex;gap:8px}
+input,textarea{width:100%;min-width:0;background:#07131f;border:1px solid #1f3a52;border-radius:12px;color:#e8f1f6;font:17px -apple-system,"Segoe UI",sans-serif;padding:12px;outline:none;-webkit-appearance:none}
+input:focus,textarea:focus{border-color:#0fb3ac}
+#mid{font:600 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;text-transform:uppercase}
+textarea{font:13px ui-monospace,Menlo,Consolas,monospace;height:110px;resize:none}
+button{background:#13293d;color:#e8f1f6;border:1px solid #1f3a52;border-radius:12px;padding:12px 14px;font:600 16px -apple-system,"Segoe UI",sans-serif;cursor:pointer}
+button:active{transform:scale(.98)}
+.on{background:#0fb3ac;border-color:#6fded6;color:#fff}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.days button{padding:11px 0}
+.days[hidden]{display:none}
+.go{width:100%;margin-top:14px;padding:16px;font-size:18px;background:#0fb3ac;border-color:#6fded6;color:#fff}
+.msg{margin-top:10px;font-size:14px;line-height:1.45}.err{color:#ff8a95}.ok{color:#6fded6}
+.key{margin-top:10px;background:#07131f;border:1px dashed #6fded6;border-radius:12px;padding:10px;font:13px ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.key[hidden],.again[hidden]{display:none}
+.again{width:100%;margin-top:8px}
+.list .r{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #1f3a52;padding:9px 0;font-size:14px;color:#8aa1b4}
+.list .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .r button{padding:7px 12px;font-size:14px;flex:none}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.small{padding:7px 12px;font-size:14px}
+.hint{color:#8aa1b4;font-size:13px;line-height:1.5;margin:8px 0 0}
+.badge{display:inline-block;font-size:12px;border:1px solid #6a5a2a;color:#ffd27a;border-radius:8px;padding:2px 7px}
+section[hidden]{display:none}
+</style></head><body>
+<h1><img src="icon.png" alt="">Tạo key WinStudioPro<span class="sp"></span><button class="small" id="lockBtn" hidden>🔒 Khoá</button></h1>
+
+<!-- 1. Nạp khoá lần đầu -->
+<section id="vSetup" hidden>
+  <div class="card">
+    <span class="lb">Bước 1 · Mã nạp khoá</span>
+    <textarea id="blob" placeholder="WSPPK1.…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <p class="hint">Trên máy tính: mở công cụ tạo key → bấm <b>📱 Điện thoại</b> → đặt mật khẩu → hiện mã QR. Mở Camera iPhone quét mã QR → chạm <b>Sao chép</b> → quay lại đây chạm <b>Dán</b>.</p>
+    <button class="again" id="pasteBlob">📋 Dán mã nạp khoá</button>
+    <span class="lb">Bước 2 · Mật khẩu đã đặt trên máy tính</span>
+    <input id="pw1" type="password" autocomplete="current-password">
+    <button class="go" id="setupGo">Nạp khoá</button>
+    <div class="msg" id="setupMsg"></div>
+  </div>
+</section>
+
+<!-- 2. Mở khoá mỗi lần dùng -->
+<section id="vLock" hidden>
+  <div class="card">
+    <span class="lb">Mật khẩu</span>
+    <input id="pw2" type="password" autocomplete="current-password">
+    <button class="go" id="unlockGo">Mở</button>
+    <div class="msg" id="lockMsg"></div>
+    <p class="hint">Trang tự khoá lại sau 10 phút không dùng. Quên mật khẩu → trên máy tính tạo mã nạp khoá mới rồi bấm <b>Nạp lại khoá</b> ở dưới.</p>
+    <button class="again small" id="reset">Nạp lại khoá</button>
+  </div>
+</section>
+
+<!-- 3. Tạo key -->
+<section id="vMain" hidden>
+  <div class="card">
+    <span class="lb">Mã máy của khách</span>
+    <div class="row"><input id="mid" placeholder="WSP-XXXX-XXXX-XXXX" maxlength="40" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="pasteMid">Dán</button></div>
+    <span class="lb">Loại key</span>
+    <div class="g2"><button data-t="trial" class="on">Dùng thử</button><button data-t="perm">Vĩnh viễn</button></div>
+    <div class="days" id="days"><button data-d="1">1</button><button data-d="3">3</button><button data-d="7" class="on">7</button><button data-d="15">15</button><button data-d="30">30</button></div>
+    <span class="lb">Tên khách · SĐT (không bắt buộc)</span>
+    <div class="g2"><input id="name" maxlength="40" placeholder="Tên khách"><input id="phone" maxlength="15" placeholder="SĐT" inputmode="tel"></div>
+    <button class="go" id="go">Tạo và chép key</button>
+    <div class="msg" id="msg"></div>
+    <div class="key" id="out" hidden></div>
+    <button class="again" id="again" hidden>📋 Chép lại key</button>
+    <p class="hint"><span class="badge">Lưu ý</span> Key tạo trên điện thoại chỉ dùng được với app WinStudioPro <b>2.0.11 trở lên</b>.</p>
+  </div>
+  <div class="card list">
+    <div class="hd"><b>Key đã tạo trên điện thoại</b><button class="small" id="export">⇪ Gửi sổ về máy tính</button></div>
+    <p class="hint" id="exportHint">Bấm “Gửi sổ về máy tính” → dán vào Zalo gửi chính anh → trên máy tính: công cụ tạo key → 📱 Điện thoại → <b>Nhập sổ từ điện thoại</b>.</p>
+    <div id="list"></div>
+  </div>
+</section>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// khoá CÔNG KHAI của điện thoại (32 byte cuối) — để kiểm mã nạp khoá đúng là khoá điện thoại của WinStudioPro
+const PHONE_PUB_X = 'RbJNvo7_9SKNJWJoBgf6rE8AEpv2ijFhkr-TS3mjRjM';
+const LS_BLOB = 'wspPhoneBlob', LS_LOG = 'wspPhoneLog', LOCK_MS = 10 * 60000;
+const enc = new TextEncoder();
+const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
+let signKey = null, lockT = null, type = 'trial', days = 7;
+
+function show(v) { for (const id of ['vSetup', 'vLock', 'vMain']) $(id).hidden = id !== v; $('lockBtn').hidden = v !== 'vMain'; }
+function say(el, t, ok) { $(el).className = 'msg ' + (ok ? 'ok' : 'err'); $(el).textContent = t; }
+
+// ── mã nạp khoá: WSPPK1.<salt>.<iv>.<bản mã+tag> · bên trong là 32 byte hạt giống khoá Ed25519 ──
+async function openBlob(blob, pw) {
+  const m = /^WSPPK1\.([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(String(blob || '').replace(/\s+/g, ''));
+  if (!m) throw new Error('Mã nạp khoá không đúng dạng (phải bắt đầu bằng WSPPK1.)');
+  if (!crypto.subtle) throw new Error('Trình duyệt này không hỗ trợ mã hoá — mở trang bằng Safari (iPhone) hoặc Chrome, qua địa chỉ https.');
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64u(m[1]), iterations: 310000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let seed; try { seed = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(m[2]) }, aes, unb64u(m[3]))); } catch { throw new Error('Sai mật khẩu.'); }
+  if (seed.length !== 32) throw new Error('Mã nạp khoá bị hỏng.');
+  const pk8 = new Uint8Array(48); pk8.set([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]); pk8.set(seed, 16);
+  let jwk; try { jwk = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', pk8, { name: 'Ed25519' }, true, ['sign'])); }
+  catch { throw new Error('Điện thoại chưa hỗ trợ chữ ký Ed25519 — cập nhật iOS 17 trở lên (hoặc Chrome mới).'); }
+  seed.fill(0);
+  if (jwk.x !== PHONE_PUB_X) throw new Error('Mã nạp khoá này không phải khoá điện thoại của WinStudioPro.');
+  const k = await crypto.subtle.importKey('pkcs8', pk8, { name: 'Ed25519' }, false, ['sign']); pk8.fill(0);
+  return k;
+}
+function poke() { clearTimeout(lockT); lockT = setTimeout(lock, LOCK_MS); }
+function lock() { signKey = null; clearTimeout(lockT); $('pw2').value = ''; $('lockMsg').textContent = ''; show(store.get(LS_BLOB) ? 'vLock' : 'vSetup'); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && signKey) { clearTimeout(lockT); lockT = setTimeout(lock, LOCK_MS); } });
+['click', 'input', 'touchstart'].forEach(e => document.addEventListener(e, () => { if (signKey) poke(); }, { passive: true }));
+
+$('pasteBlob').onclick = async () => { try { $('blob').value = (await navigator.clipboard.readText()).trim(); } catch { say('setupMsg', 'Không đọc được bộ nhớ tạm — chạm giữ vào ô ở trên rồi chọn Dán.'); } };
+$('setupGo').onclick = async () => {
+  const blob = $('blob').value.replace(/\s+/g, ''), pw = $('pw1').value;
+  if (!blob) return say('setupMsg', 'Dán mã nạp khoá trước.');
+  if (!pw) return say('setupMsg', 'Nhập mật khẩu.');
+  say('setupMsg', 'Đang kiểm tra…', true); $('setupGo').disabled = true;
+  try { signKey = await openBlob(blob, pw); if (!store.set(LS_BLOB, blob)) throw new Error('Không lưu được vào máy (Safari đang ở chế độ riêng tư?).'); $('pw1').value = ''; $('blob').value = ''; enterMain(); }
+  catch (e) { say('setupMsg', e.message); } finally { $('setupGo').disabled = false; }
+};
+$('unlockGo').onclick = async () => {
+  const pw = $('pw2').value; if (!pw) return say('lockMsg', 'Nhập mật khẩu.');
+  say('lockMsg', 'Đang mở…', true); $('unlockGo').disabled = true;
+  try { signKey = await openBlob(store.get(LS_BLOB), pw); $('pw2').value = ''; enterMain(); } catch (e) { say('lockMsg', e.message); } finally { $('unlockGo').disabled = false; }
+};
+$('pw1').onkeydown = e => { if (e.key === 'Enter') $('setupGo').click(); };
+$('pw2').onkeydown = e => { if (e.key === 'Enter') $('unlockGo').click(); };
+$('reset').onclick = () => { if (!confirm('Nạp lại khoá? Mã nạp khoá cũ trên điện thoại sẽ bị xoá (sổ key đã tạo vẫn giữ).')) return; try { localStorage.removeItem(LS_BLOB); } catch {} lock(); };
+$('lockBtn').onclick = lock;
+function enterMain() { show('vMain'); poke(); renderList(); }
+
+// ── tạo key (cùng dạng với công cụ trên máy tính) ──
+const MID = /^WSP-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
+const typeText = (t, d) => (t === 'perm' ? 'Vĩnh viễn' : 'Thử ' + d + ' ngày');
+const nameInKey = (name, phone) => (phone ? (name ? name + ' - ' : '') + phone : name).slice(0, 60);
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { type = b.dataset.t; document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); $('days').hidden = type !== 'trial'; });
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { days = +b.dataset.d; document.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b)); });
+$('pasteMid').onclick = async () => { try { $('mid').value = (await navigator.clipboard.readText()).trim().toUpperCase().slice(0, 40); } catch { say('msg', 'Không đọc được bộ nhớ tạm — chạm giữ vào ô mã máy rồi chọn Dán.'); } };
+async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+const readLog = () => { try { const a = JSON.parse(store.get(LS_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+$('go').onclick = async () => {
+  if (!signKey) return lock();
+  const mid = $('mid').value.toUpperCase().replace(/\s+/g, '');
+  if (!MID.test(mid)) return say('msg', 'Mã máy không đúng dạng WSP-XXXX-XXXX-XXXX');
+  const name = $('name').value.trim().slice(0, 40), phone = $('phone').value.replace(/[^\d+]/g, '').slice(0, 15);
+  const o = { v: 1, m: mid, t: type, iat: Date.now(), n: nameInKey(name, phone), s: 'p' }; if (type === 'trial') o.d = days;
+  const payload = b64u(enc.encode(JSON.stringify(o)));
+  const sig = await crypto.subtle.sign({ name: 'Ed25519' }, signKey, enc.encode(payload));
+  const key = 'WSP-KEY-' + payload + '.' + b64u(sig);
+  const log = readLog(); log.push({ time: new Date().toLocaleString('vi-VN'), mid, loai: typeText(type, days), name, phone, key }); store.set(LS_LOG, JSON.stringify(log.slice(-500)));
+  $('out').textContent = key; $('out').hidden = false; $('again').hidden = false;
+  const ok = await copy(key);
+  say('msg', '✓ Đã tạo key ' + (type === 'perm' ? 'VĨNH VIỄN' : 'THỬ ' + days + ' NGÀY') + (ok ? ' và chép sẵn — mở Zalo dán gửi khách.' : ' — chạm “Chép lại key” để chép.'), true);
+  renderList();
+};
+$('again').onclick = async () => { if (await copy($('out').textContent)) { $('again').textContent = '✓ Đã chép — dán gửi khách'; setTimeout(() => $('again').textContent = '📋 Chép lại key', 1500); } };
+function renderList() {
+  const box = $('list'); box.textContent = ''; const log = readLog().slice().reverse();
+  for (const r of log.slice(0, 30)) {
+    const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button');
+    d.className = 'r'; s.textContent = [r.name || r.mid, r.loai, String(r.time || '').split(' ').pop()].filter(Boolean).join(' · ');
+    b.textContent = 'Chép'; b.onclick = async () => { if (await copy(r.key)) { b.textContent = '✓'; setTimeout(() => b.textContent = 'Chép', 1200); } };
+    d.append(s, b); box.appendChild(d);
+  }
+  if (!log.length) { const d = document.createElement('div'); d.className = 'r'; d.textContent = 'Chưa có key nào.'; box.appendChild(d); }
+}
+// sổ điện thoại → máy tính: 1 đoạn chữ WSPLOG1.<dữ liệu> (máy tính tự bỏ dòng đã có)
+$('export').onclick = async () => {
+  const log = readLog(); if (!log.length) return;
+  const t = 'WSPLOG1.' + b64u(enc.encode(JSON.stringify(log)));
+  $('exportHint').textContent = (await copy(t)) ? '✓ Đã chép sổ (' + log.length + ' key) — dán vào Zalo gửi chính anh, rồi trên máy tính: công cụ tạo key → 📱 Điện thoại → Nhập sổ từ điện thoại.' : 'Không chép được — thử lại.';
+};
+lock();
+</script>
+</body></html>
